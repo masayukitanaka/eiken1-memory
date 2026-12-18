@@ -1,5 +1,7 @@
 # build output
 dist/
+.cloudflare/output/
+.cloudflare/state/
 
 # generated types
 .astro/

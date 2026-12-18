@@ -1,0 +1,322 @@
+---
+import Layout from '../layouts/Layout.astro';
+import WordCard from '../components/WordCard.astro';
+import words from '../data/words.json';
+
+const sorted = [...words].sort((a, b) => a.num - b.num);
+
+const posCounts = sorted.reduce(
+	(acc, w) => {
+		acc[w.pos] = (acc[w.pos] ?? 0) + 1;
+		return acc;
+	},
+	{} as Record<string, number>,
+);
+
+const filters: { label: string; value: string }[] = [
+	{ label: 'すべて', value: 'all' },
+	{ label: '動詞', value: '動詞' },
+	{ label: '名詞', value: '名詞' },
+	{ label: '形容詞', value: '形容詞' },
+	{ label: '副詞', value: '副詞' },
+].filter((f) => f.value === 'all' || posCounts[f.value]);
+---
+
+<Layout title="英検1級 Section 15 イラスト＆語源単語帳 (98語)">
+	<header class="page-header">
+		<div class="header-inner">
+			<div>
+				<h1>英検1級 Section 15 イラスト＆語源単語帳</h1>
+				<p class="subtitle">全{sorted.length}語（#1401〜#1495, #1500）・画像埋め込み版</p>
+			</div>
+			<div class="stats-pill">全{sorted.length}語</div>
+		</div>
+	</header>
+
+	<nav class="toolbar">
+		<div class="toolbar-inner">
+			<div class="filters">
+				{
+					filters.map((f) => (
+						<button class="filter-btn" class:list={[{ active: f.value === 'all' }]} data-filter={f.value}>
+							{f.label} {f.value === 'all' ? `(${sorted.length})` : `(${posCounts[f.value]})`}
+						</button>
+					))
+				}
+				<button class="toggle-btn" id="quizToggle">意味・語源を隠す</button>
+			</div>
+			<div class="search-wrap">
+				<input type="search" id="searchInput" class="search-input" placeholder="単語・意味・語源で検索..." />
+				<span class="count-note" id="visibleCount">{sorted.length}語表示中</span>
+			</div>
+		</div>
+	</nav>
+
+	<main>
+		<section class="grid" id="cardGrid">
+			{sorted.map((word) => <WordCard word={word} />)}
+		</section>
+	</main>
+
+	<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+		<img id="lightboxImg" src="" alt="" />
+		<div class="lightbox-caption" id="lightboxCaption"></div>
+	</div>
+</Layout>
+
+<style>
+	.page-header {
+		background: linear-gradient(135deg, #1f3348 0%, #2f5173 100%);
+		color: #fff;
+		padding: 28px 20px 22px;
+	}
+	.header-inner {
+		max-width: 1280px;
+		margin: 0 auto;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: 14px;
+	}
+	.page-header h1 {
+		margin: 0 0 6px;
+		font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+		letter-spacing: 0.01em;
+	}
+	.subtitle {
+		margin: 0;
+		font-size: 0.92rem;
+		color: rgba(255, 255, 255, 0.85);
+	}
+	.stats-pill {
+		background: rgba(255, 255, 255, 0.16);
+		padding: 6px 14px;
+		border-radius: 999px;
+		font-size: 0.85rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.toolbar {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgba(246, 243, 238, 0.95);
+		backdrop-filter: blur(8px);
+		border-bottom: 1px solid var(--border);
+		padding: 12px 20px;
+	}
+	.toolbar-inner {
+		max-width: 1280px;
+		margin: 0 auto;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		align-items: center;
+	}
+	.filter-btn,
+	.toggle-btn {
+		border: 1px solid var(--border);
+		background: var(--surface);
+		color: var(--text);
+		padding: 6px 12px;
+		border-radius: 999px;
+		font-size: 0.84rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: all 0.15s ease;
+	}
+	.filter-btn:hover,
+	.toggle-btn:hover {
+		border-color: var(--accent);
+	}
+	.filter-btn.active {
+		background: var(--accent);
+		color: #fff;
+		border-color: var(--accent);
+	}
+	.toggle-btn.active {
+		background: #8b3a2e;
+		color: #fff;
+		border-color: #8b3a2e;
+	}
+	.search-wrap {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: 1 1 240px;
+		max-width: 360px;
+	}
+	.search-input {
+		width: 100%;
+		padding: 7px 13px;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		font-size: 0.88rem;
+		background: var(--surface);
+		color: var(--text);
+		outline: none;
+	}
+	.search-input:focus {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 3px rgba(44, 76, 110, 0.12);
+	}
+	.count-note {
+		font-size: 0.82rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	main {
+		max-width: 1280px;
+		margin: 22px auto 60px;
+		padding: 0 20px;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+		gap: 20px;
+	}
+	.lightbox {
+		position: fixed;
+		inset: 0;
+		background: rgba(12, 16, 22, 0.84);
+		z-index: 200;
+		display: none;
+		align-items: center;
+		justify-content: center;
+		padding: 24px;
+		cursor: zoom-out;
+	}
+	.lightbox.open {
+		display: flex;
+	}
+	.lightbox img {
+		max-width: 92vw;
+		max-height: 86vh;
+		border-radius: 10px;
+		box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+	}
+	.lightbox-caption {
+		position: fixed;
+		bottom: 20px;
+		left: 50%;
+		transform: translateX(-50%);
+		color: #fff;
+		font-size: 0.92rem;
+		background: rgba(0, 0, 0, 0.65);
+		padding: 6px 16px;
+		border-radius: 999px;
+	}
+	@media (max-width: 600px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+		.toolbar {
+			padding: 10px 12px;
+		}
+		main {
+			padding: 0 12px;
+		}
+	}
+	@media print {
+		.toolbar {
+			display: none;
+		}
+		.page-header {
+			background: #1f3348 !important;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 12px;
+		}
+	}
+</style>
+
+<script>
+	const filterBtns = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+	const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+	const quizToggle = document.getElementById('quizToggle') as HTMLButtonElement;
+	const cards = Array.from(document.querySelectorAll<HTMLElement>('.word-card'));
+	const visibleCount = document.getElementById('visibleCount') as HTMLElement;
+	let activeFilter = 'all';
+
+	function applyFilters() {
+		const q = searchInput.value.trim().toLowerCase();
+		let shown = 0;
+		cards.forEach((card) => {
+			const posOk = activeFilter === 'all' || card.dataset.pos === activeFilter;
+			const qOk = !q || (card.dataset.search ?? '').includes(q);
+			const visible = posOk && qOk;
+			card.style.display = visible ? '' : 'none';
+			if (visible) shown++;
+		});
+		visibleCount.textContent = shown + '語表示中';
+	}
+
+	filterBtns.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			filterBtns.forEach((b) => b.classList.remove('active'));
+			btn.classList.add('active');
+			activeFilter = btn.dataset.filter ?? 'all';
+			applyFilters();
+		});
+	});
+
+	searchInput.addEventListener('input', applyFilters);
+
+	quizToggle.addEventListener('click', () => {
+		const on = document.body.classList.toggle('quiz-mode');
+		quizToggle.classList.toggle('active', on);
+		quizToggle.textContent = on ? 'すべて表示に戻す' : '意味・語源を隠す';
+		if (!on) {
+			cards.forEach((c) => c.classList.remove('revealed'));
+		}
+	});
+
+	cards.forEach((card) => {
+		card.addEventListener('click', (e) => {
+			const target = e.target as HTMLElement;
+			if (target.closest('a')) return;
+			if (document.body.classList.contains('quiz-mode')) {
+				if (target.closest('.card-media') && card.classList.contains('revealed')) return;
+				card.classList.toggle('revealed');
+			}
+		});
+
+		const media = card.querySelector<HTMLElement>('.card-media');
+		media?.addEventListener('click', (e) => {
+			e.stopPropagation();
+			if (document.body.classList.contains('quiz-mode') && !card.classList.contains('revealed')) {
+				return;
+			}
+			const img = media.querySelector('img');
+			if (!img) return;
+			const word = card.querySelector('.word-text')?.textContent ?? '';
+			const num = card.querySelector('.word-num')?.textContent ?? '';
+			const lightboxImg = document.getElementById('lightboxImg') as HTMLImageElement;
+			const lightboxCaption = document.getElementById('lightboxCaption') as HTMLElement;
+			lightboxImg.src = img.src;
+			lightboxCaption.textContent = num + ' ' + word;
+			document.getElementById('lightbox')?.classList.add('open');
+		});
+	});
+
+	document.getElementById('lightbox')?.addEventListener('click', () => {
+		document.getElementById('lightbox')?.classList.remove('open');
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape') {
+			document.getElementById('lightbox')?.classList.remove('open');
+		}
+	});
+</script>
